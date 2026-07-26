@@ -16,6 +16,7 @@ import java.util.UUID;
 public class UrlShortenerService {
 
     private final UrlShortRepository urlShortRepository;
+    private String apiBaseUrl = System.getenv().getOrDefault("API_BASE_URL", "http://localhost:8080");
 
     public String shortUrl(String originalUrl) {
         UrlShort newUrlShort = new UrlShort();
@@ -27,7 +28,7 @@ public class UrlShortenerService {
         return apiBaseUrl + "/" + saved.getId();
     }
 
-    @Cacheable(value = "shortenerUrl", key="#id")
+    @Cacheable(value = "shortenerUrl", key = "#id")
     public UrlShortDto retrieveOriginalUrl(String id) throws OriginalUrlNotFoundException {
         Optional<UrlShort> result = urlShortRepository.findById(UUID.fromString(id));
 
@@ -38,7 +39,4 @@ public class UrlShortenerService {
             throw new OriginalUrlNotFoundException();
         }
     }
-
-    private String apiBaseUrl = System.getenv().getOrDefault("API_BASE_URL", "http://localhost:8080");
-
 }
