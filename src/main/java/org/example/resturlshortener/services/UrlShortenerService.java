@@ -1,38 +1,44 @@
 package org.example.resturlshortener.services;
 
+import lombok.RequiredArgsConstructor;
+import org.example.resturlshortener.dto.UrlShortDto;
 import org.example.resturlshortener.entities.UrlShort;
 import org.example.resturlshortener.exceptions.OriginalUrlNotFoundException;
 import org.example.resturlshortener.repositories.UrlShortRepository;
-import org.example.resturlshortener.utils.CalculateShortenedUrl;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
 import java.util.Optional;
 import java.util.UUID;
 
 @Service
+@RequiredArgsConstructor
 public class UrlShortenerService {
 
-    @Autowired
-    UrlShortRepository urlShortRepository;
+    private final UrlShortRepository urlShortRepository;
 
-    CalculateShortenedUrl calculateShortenedUrl = new CalculateShortenedUrl();
+    public String shortUrl(String originalUrl) {
+        UrlShort newUrlShort = new UrlShort();
 
-    public String shortUrl(String inputUrl) {
-        UrlShort urlShort = new UrlShort();
+        newUrlShort.setOriginalUrl(originalUrl);
 
-        urlShort.setOriginalUrl(inputUrl);
+        UrlShort saved = urlShortRepository.save(newUrlShort);
 
-        return calculateShortenedUrl.getShortenedUrl(urlShortRepository.save(urlShort));
+        return apiBaseUrl + "/" + saved.getId();
     }
 
-    public String retrieveOriginalUrl(String id) throws OriginalUrlNotFoundException {
+    @Cacheable(value = "shortenerUrl", key="#id")
+    public UrlShortDto retrieveOriginalUrl(String id) throws OriginalUrlNotFoundException {
         Optional<UrlShort> result = urlShortRepository.findById(UUID.fromString(id));
 
         if (result.isPresent()) {
-            return result.get().getOriginalUrl();
+            return UrlShortDto.builder()
+                    .shortedUrl(result.get().getOriginalUrl()).build();
         } else {
             throw new OriginalUrlNotFoundException();
         }
     }
+
+    private String apiBaseUrl = System.getenv().getOrDefault("API_BASE_URL", "http://localhost:8080");
+
 }
